@@ -2,6 +2,7 @@ from __future__ import annotations
 import argparse
 import cv2
 import logging
+import os
 import pickle
 import threading
 import time
@@ -20,12 +21,16 @@ class InferClient:
         self._session = requests.Session()
         self._url = f"{base_url.rstrip('/')}{endpoint}"
         self._timeout_s = float(timeout_s)
+        self._auth_token = os.environ.get("INFER_AUTH_TOKEN")
 
     def infer(self, payload: dict) -> dict:
+        headers = {"Content-Type": "application/octet-stream"}
+        if self._auth_token is not None:
+            headers["X-Infer-Token"] = self._auth_token
         resp = self._session.post(
             self._url,
             data=pickle.dumps(payload),
-            headers={"Content-Type": "application/octet-stream"},
+            headers=headers,
             timeout=self._timeout_s,
         )
         resp.raise_for_status()
